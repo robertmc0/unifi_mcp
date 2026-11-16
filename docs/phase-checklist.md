@@ -203,7 +203,8 @@ backups, and the Phase 5 items listed under the steps.
     limits; the other 9 pass with longer ones. The service and CLI from the image start
     only with `--wasm-enforce-bounds-checks`, because Node.js's WebAssembly type stripper
     fails under emulation. With that flag, the smoke test passes.
-    Still open: a run on arm64 hardware (or a native arm64 CI runner, Phase 5);
+    Still open: ~~a run on arm64 hardware (or a native arm64 CI runner, Phase 5)~~
+    (native runner, done in Phase 5 step 10);
     dual-network and TLS Compose examples (Phase 5); registry publishing, SBOM and signing
     (Phase 5).
 12. **Docs** (in progress): quickstart, installation, configuration, security, approval
@@ -873,7 +874,11 @@ backups, `client-codex.md`, `development.md` and `release.md`.
    issue templates. No third-party action added. Docs: [release.md](release.md).
    **Not done, recorded in the ADR:** container vulnerability scanning and image signing
    (they need a scanner or signer the owner chooses), and a general-purpose secret
-   scanner before publication. **Not verified:** no workflow has run on GitHub.
+   scanner before publication. **First run on GitHub** (2026-11-16): both `containers`
+   jobs failed at `docker compose up --wait` (helper containers with a disabled health
+   check, which the runners' Compose refuses); fixed in 224b0a8, after which all seven
+   jobs passed ([ADR 0029](adr/0029-supply-chain-and-release.md)). `release.yml` and
+   publishing have not run.
 9. **Manual completeness** (spec §18): `development.md` (contributor workflow and the
    adapter guide), `release.md`, `client-codex.md` (needs the owner's trial of Codex), and
    every page checked against the commands and the interface.
@@ -912,7 +917,12 @@ backups, `client-codex.md`, `development.md` and `release.md`.
    - **Open:** `client-codex.md`, waiting for the owner's trial of Codex 0.161.0 (the
      guide must be checked against the release, spec §18); a click-through of the admin
      pages in a browser.
-10. **ARM64 on hardware or a native runner** (spec §14, §17).
+10. ✅ **ARM64 on a native runner** (2026-11-16; spec §14, §17;
+    [ADR 0017](adr/0017-container-image-and-compose.md)): on GitHub's `ubuntu-24.04-arm`
+    the image builds natively, starts read-only and healthy, passes `doctor`, stops
+    cleanly, and passes the 17 container tests, as on amd64. Not run on arm64: the unit
+    and integration suite (`npm run check` runs on amd64 only), and any arm64 machine of
+    the project's own.
 11. **Gate review** (2026-11-16): every §17 item mapped to its evidence, below. Two
     items had no direct test and got one: two consoles behind one service
     (`tests/integration-mock/multi-console.test.ts`, 2 mutation checks: the console
@@ -923,8 +933,8 @@ backups, `client-codex.md`, `development.md` and `release.md`.
 
 ### Spec §17 review (2026-11-16)
 
-✅ met, with the evidence named; ◐ partly met, with what is missing; local runs only, as
-no workflow has run on GitHub yet.
+✅ met, with the evidence named; ◐ partly met, with what is missing. Local runs, and
+since 2026-11-16 also `check.yml` on GitHub (all seven jobs, amd64 and arm64).
 
 Functional:
 
@@ -956,25 +966,26 @@ Security:
 
 Reliability and operations:
 
-| §17 item                                                              |     | Evidence                                                                                                                                                                                                            |
-| --------------------------------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Limits, queue caps, safe retries, unknown outcomes are deterministic  | ✅  | `tests/performance/`, `tests/unit/core/dispatcher.test.ts`, `primitives.test.ts`                                                                                                                                    |
-| Restart, migration, key rotation, backup and restore tested           | ✅  | `tests/integration-mock/backup-restore-drill.test.ts`, `tests/container-network/drill.test.ts`, `tests/unit/storage/`. Not drilled on the image: an upgrade across a migration (no older image exists).             |
-| Logs and audit redacted and correlatable; metrics without identifiers | ✅  | `tests/security/telemetry-redaction.test.ts` (correlation fields kept), `tests/integration-mock/metrics-http.test.ts` (scrape free of the setup's identifiers), `tests/contract/metrics-catalogue.test.ts`          |
-| Health and graceful shutdown with unavailable consoles                | ✅  | `tests/integration-mock/console-unavailable.test.ts`, `tests/unit/telemetry/health.test.ts`, `tls-override.test.ts`, `tests/container-network/single-host.test.ts` (SIGTERM)                                        |
-| Offline operation with the internet blocked                           | ✅  | The two-network container test runs the service on Docker networks marked `internal` (no route out) and reads through MCP (`tests/container-network/compose.dual.test.yml`); the service fetches nothing (ADR 0006) |
-| AMD64 and ARM64 images build and run with the same features           | ◐   | amd64: the container tests and the image smoke test. arm64: built and run under QEMU only (ADR 0017); the CI matrix with an arm64 runner has never run. **Open:** step 10.                                          |
-| Compose examples runnable and secure by default                       | ✅  | `npm run test:containers` runs all three shipped Compose files; `tests/contract/packaging.test.ts`                                                                                                                  |
-| The manual matches the commands and has passed a user walkthrough     | ◐   | Commands, links, variables and tools checked on every `npm run check` (`doc-commands`, `doc-links`, `doc-interface`). **Open:** a walkthrough by a user; the Codex guide.                                           |
+| §17 item                                                              |     | Evidence                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Limits, queue caps, safe retries, unknown outcomes are deterministic  | ✅  | `tests/performance/`, `tests/unit/core/dispatcher.test.ts`, `primitives.test.ts`                                                                                                                                            |
+| Restart, migration, key rotation, backup and restore tested           | ✅  | `tests/integration-mock/backup-restore-drill.test.ts`, `tests/container-network/drill.test.ts`, `tests/unit/storage/`. Not drilled on the image: an upgrade across a migration (no older image exists).                     |
+| Logs and audit redacted and correlatable; metrics without identifiers | ✅  | `tests/security/telemetry-redaction.test.ts` (correlation fields kept), `tests/integration-mock/metrics-http.test.ts` (scrape free of the setup's identifiers), `tests/contract/metrics-catalogue.test.ts`                  |
+| Health and graceful shutdown with unavailable consoles                | ✅  | `tests/integration-mock/console-unavailable.test.ts`, `tests/unit/telemetry/health.test.ts`, `tls-override.test.ts`, `tests/container-network/single-host.test.ts` (SIGTERM)                                                |
+| Offline operation with the internet blocked                           | ✅  | The two-network container test runs the service on Docker networks marked `internal` (no route out) and reads through MCP (`tests/container-network/compose.dual.test.yml`); the service fetches nothing (ADR 0006)         |
+| AMD64 and ARM64 images build and run with the same features           | ✅  | Built natively on GitHub's `ubuntu-24.04` and `ubuntu-24.04-arm` runners; on both, the image smoke test (healthy, `doctor`, clean stop) and the 17 container tests pass. The unit and integration suite runs on amd64 only. |
+| Compose examples runnable and secure by default                       | ✅  | `npm run test:containers` runs all three shipped Compose files; `tests/contract/packaging.test.ts`                                                                                                                          |
+| The manual matches the commands and has passed a user walkthrough     | ◐   | Commands, links, variables and tools checked on every `npm run check` (`doc-commands`, `doc-links`, `doc-interface`). **Open:** a walkthrough by a user; the Codex guide.                                                   |
 
 ### Gate (spec §16)
 
 - [ ] All §17 invariants pass; public-repo secret scan clean. Every security item is met
       except the two-network check on physical interfaces. The project's own scan of the
       tree and history is clean; a general-purpose scanner has not been run (ADR 0029).
-- [ ] AMD64 and ARM64 images build and boot; single- and dual-network modes tested.
-      amd64 and both network modes on Docker networks: yes. arm64 on hardware or a
-      native runner: open (step 10).
+- [x] AMD64 and ARM64 images build and boot; single- and dual-network modes tested.
+      Both architectures on GitHub's native runners, with both network modes on Docker
+      networks (2026-11-16). Two physical interfaces: not verified (see the security
+      review).
 - [ ] TLS pinning/CA, admin MFA, Prometheus metrics, backup/restore drills, SBOM, optional
       GHCR workflow. All implemented and tested locally. Not verified: a real Prometheus
       server, a real authenticator app, any workflow run on GitHub (including GHCR

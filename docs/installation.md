@@ -3,9 +3,9 @@
 > **Status:** the container image and the Compose examples are implemented and tested on
 > `linux/amd64` ([ADR 0017](adr/0017-container-image-and-compose.md),
 > [ADR 0028](adr/0028-compose-examples-and-container-tests.md)). `linux/arm64` is tested
-> under emulation only, not yet on arm64 hardware. Images are built locally; no registry
-> images are published yet ([release.md](release.md)). The two-network and HTTPS
-> examples are in [networking.md](networking.md).
+> on GitHub's native arm64 runner (the container tests and the image smoke test). Images
+> are built locally; no registry images are published yet ([release.md](release.md)). The
+> two-network and HTTPS examples are in [networking.md](networking.md).
 
 ## Requirements
 

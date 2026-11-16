@@ -147,6 +147,12 @@ task (Phase 5).
   host under QEMU is therefore not supported. Use the image for the host's architecture.
   An arm64 CI job (Phase 5) should use a native arm64 runner, or pass the flag when it
   starts the service under emulation.
+- **Native arm64 since 2026-11-16** (ADR 0029): on GitHub's `ubuntu-24.04-arm` runner the
+  image builds natively, starts read-only and healthy, passes `doctor`, stops cleanly,
+  and passes the 17 container tests (one host, built-in TLS, two networks, the
+  maintenance drills), the same as on amd64. The unit and integration suite
+  (`npm run check`) runs on amd64 only. No arm64 machine of the project's own has run
+  it.
 
 ## Re-evaluation triggers
 

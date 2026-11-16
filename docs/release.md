@@ -129,8 +129,9 @@ database from a newer one rather than guessing.
   dependencies; the base image's operating-system packages are covered only by keeping
   its pin current (Dependabot proposes updates). Scan a built image yourself with a
   scanner you trust, for example `docker scout cves <image>` or Trivy.
-- The release workflow, the arm64 runners and publishing have **never run**: this
-  project has not had access to run its workflows on GitHub.
+- The release workflow and publishing have **never run**: they need a version tag, and
+  publishing is switched off. The check workflow, including its arm64 jobs, has run on
+  GitHub ([ADR 0029](adr/0029-supply-chain-and-release.md)).
 
 ## Reporting a vulnerability
 

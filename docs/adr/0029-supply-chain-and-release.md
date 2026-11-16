@@ -100,9 +100,18 @@ Run on 2026-11-16 on the development machine:
 - `tests/unit/scripts/release-checks.test.ts`: each check catches the disagreement it
   exists for.
 
-**Not verified:** no workflow has run on GitHub. `check.yml`'s new jobs, the arm64
-runners, `release.yml`, publishing, and the BuildKit attestations are untested. The YAML
-parses, and the static checks pass on it.
+**First run on GitHub (2026-11-16).** `check.yml` ran for the first time on the push of
+the Phase 5 steps. Both `containers` jobs failed at `docker compose up --wait`: the two
+helper containers of the two-network test (a client and a synthetic console) had their
+health check disabled, and the runners' Compose refuses to wait for such a container
+("has no healthcheck configured"); Compose 5.3.1 on the development host waits for it to
+run. Each got a health check of its own (commit 224b0a8). The next run passed all seven
+jobs: `check`, `secrets` (history scan), `supply-chain` (`npm audit`, signatures,
+`release:verify`, SBOM), and `containers` and `image` on both `ubuntu-24.04` and
+`ubuntu-24.04-arm`. Dependabot's first update jobs ran as well.
+
+**Not verified:** `release.yml`, publishing to GHCR and the BuildKit attestations have
+never run (they need a version tag, and publishing is switched off).
 
 ## Consequences
 
