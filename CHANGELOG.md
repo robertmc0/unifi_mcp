@@ -106,8 +106,9 @@ All notable changes to this project are documented here. The format follows
   static release checks (`npm run release:verify`); a CycloneDX and SPDX bill of
   materials (`npm run sbom`); CI jobs for the history scan, `npm audit` with signatures,
   and the container tests and image smoke test on amd64 and arm64 runners; a release
-  workflow that publishes to GHCR only when the repository variable `PUBLISH_IMAGE` is
-  `true`; Dependabot; issue templates. No third-party action was added. Example
+  workflow that verifies and tests a version tag and publishes nothing (the image is
+  built locally and pushed to the operator's own registry, `docs/release.md`);
+  Dependabot; issue templates. No third-party action was added. Example
   addresses in documentation and tests now come from the documentation ranges.
 - Manual completeness (spec §18): `docs/development.md`, the contributor and adapter
   guide; a procedure for stopping writes in an emergency (`docs/security.md`); the

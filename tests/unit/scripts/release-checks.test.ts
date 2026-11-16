@@ -106,6 +106,15 @@ describe('release checks', () => {
         'w.yml': `on:\n  pull_request_target:\npermissions:\n  contents: read\n`,
       }),
     ).toEqual(['w.yml: pull_request_target runs untrusted code with secrets; do not use it.']);
+    expect(
+      workflowProblems({
+        'w.yml': `permissions:\n  contents: read\njobs:\n  a:\n    permissions:\n      contents: read\n      packages: write\n`,
+        'x.yml': `permissions:\n  contents: read\njobs:\n  b:\n    permissions: write-all\n`,
+      }),
+    ).toEqual([
+      'w.yml:7: a write permission; no workflow publishes or changes anything.',
+      'x.yml:5: a write permission; no workflow publishes or changes anything.',
+    ]);
   });
 
   it('find files that must never be tracked, and required files that are missing', () => {

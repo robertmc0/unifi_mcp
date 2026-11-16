@@ -98,6 +98,14 @@ export function workflowProblems(workflows: Record<string, string>): string[] {
         `${name}: pull_request_target runs untrusted code with secrets; do not use it.`,
       );
     }
+    // Nothing is published from GitHub (ADR 0029 decision 5): no job may write.
+    text.split('\n').forEach((line, index) => {
+      if (/^\s*(?:[\w-]+:\s*write|permissions:\s*write-all)\s*(?:#.*)?$/.test(line)) {
+        problems.push(
+          `${name}:${String(index + 1)}: a write permission; no workflow publishes or changes anything.`,
+        );
+      }
+    });
   }
   return problems;
 }

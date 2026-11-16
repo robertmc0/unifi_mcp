@@ -1,8 +1,8 @@
 # Release (ADR 0029). Runs for a version tag (v1.2.3) or by hand.
 #
-# It always verifies and builds. It publishes the image to GHCR only when the repository
-# variable PUBLISH_IMAGE is "true" and the run is for a version tag; until someone sets
-# that variable, nothing is pushed anywhere. Actions are pinned by commit SHA.
+# It verifies and tests the tagged commit and keeps its bill of materials. It publishes
+# nothing: the owner builds the image and pushes it to their own registry
+# (docs/release.md). Actions are pinned by commit SHA.
 #
 # This workflow has not run yet: the repository has no release. Read docs/release.md
 # before the first one.
@@ -72,66 +72,3 @@ jobs:
           node-version-file: .node-version
       - run: npm ci
       - run: npm run test:containers
-
-  publish-image:
-    # Off unless the repository variable PUBLISH_IMAGE is "true". One image per
-    # architecture, built on that architecture, with BuildKit's provenance and SBOM
-    # attestations attached.
-    needs: [verify, containers]
-    if: vars.PUBLISH_IMAGE == 'true' && startsWith(github.ref, 'refs/tags/v')
-    strategy:
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            arch: amd64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Sign in to GHCR with the workflow token
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
-        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
-      - name: Build and push the image for this architecture
-        env:
-          ARCH: ${{ matrix.arch }}
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/unifi-local-mcp"
-          docker buildx create --use --name release
-          docker buildx build \
-            --platform "linux/${ARCH}" \
-            --build-arg "VERSION=${version}" \
-            --provenance=mode=max --sbom=true \
-            --tag "${image}:${version}-${ARCH}" \
-            --push .
-
-  publish-manifest:
-    # One name for both architectures.
-    needs: publish-image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Sign in to GHCR with the workflow token
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
-        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
-      - name: Join the two images under the version tag
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/unifi-local-mcp"
-          docker buildx imagetools create --tag "${image}:${version}" \
-            "${image}:${version}-amd64" "${image}:${version}-arm64"
-          docker buildx imagetools inspect "${image}:${version}"

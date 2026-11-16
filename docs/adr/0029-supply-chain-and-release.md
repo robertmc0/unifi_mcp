@@ -1,6 +1,6 @@
 # 0029. Supply chain checks and the release workflow
 
-- Status: Accepted
+- Status: Accepted (decision 5 changed by the owner on 2026-11-16: no GHCR)
 - Date: 2026-11-16
 - Phase: 5
 - Spec references: §14, §15 (`scripts/verify-release`, workflows), §16 Phase 5 ("CI/security checks, … SBOM and optional GHCR workflow", gate "public-repo scan finds no secrets"), §17, §18 item 14
@@ -25,8 +25,6 @@ runs with the repository checked out, so each one added is a new thing to trust.
    - Registry signatures and attestations: `npm audit signatures`.
    - Bill of materials: `npm sbom` (CycloneDX and SPDX) for the production dependencies,
      from the lockfile (`npm run sbom`), uploaded as a workflow artefact.
-   - Provenance and an image SBOM: BuildKit's own attestations
-     (`--provenance=mode=max --sbom=true`) when an image is pushed.
    - Dependency updates: Dependabot for npm, the base image and the actions, as pull
      requests only.
 
@@ -53,11 +51,17 @@ runs with the repository checked out, so each one added is a new thing to trust.
    QEMU, Node.js's type stripping fails without an extra flag (ADR 0017), which would
    test something operators do not run.
 
-5. **Publishing is a switch that is off.** `release.yml` runs for a version tag or by
-   hand. It always verifies and tests. It pushes to GHCR only when the repository
-   variable `PUBLISH_IMAGE` is `true` and the run is for a version tag. Only the two
-   publishing jobs have `packages: write`. Images are built per architecture on that
-   architecture and joined into one manifest; there is no `latest` tag.
+5. **No published image** (the owner's decision, 2026-11-16). The project delivers
+   source. The owner builds the image locally, pushes it to their own container
+   registry and runs it locally; GHCR is not used. Spec decision 34 made GHCR optional
+   and off until configured, so this narrows the spec rather than departing from it.
+   `release.yml` runs for a version tag or by hand: it verifies and tests the tagged
+   commit and keeps its SBOM, and publishes nothing. No workflow has `packages: write`
+   or any other write permission. The release checks fail if one asks for any
+   (`scripts/lib/release-checks.ts`, so also `npm run check`). How to build and push to a registry of one's own, and
+   run by digest, is in `docs/release.md`. (The first version of this decision had two
+   GHCR jobs behind a repository variable `PUBLISH_IMAGE`, with BuildKit provenance and
+   SBOM attestations; they never ran and were removed.)
 
 6. **Issue templates** steer security reports to private reporting, warn against pasting
    secrets and real identifiers, and say that only officially documented local APIs can
@@ -110,8 +114,7 @@ jobs: `check`, `secrets` (history scan), `supply-chain` (`npm audit`, signatures
 `release:verify`, SBOM), and `containers` and `image` on both `ubuntu-24.04` and
 `ubuntu-24.04-arm`. Dependabot's first update jobs ran as well.
 
-**Not verified:** `release.yml`, publishing to GHCR and the BuildKit attestations have
-never run (they need a version tag, and publishing is switched off).
+**Not verified:** `release.yml` has never run (it needs a version tag).
 
 ## Consequences
 
@@ -123,6 +126,7 @@ never run (they need a version tag, and publishing is switched off).
 
 ## Re-evaluation triggers
 
-- The owner chooses a container scanner or a signing method.
-- The first run of the workflows on GitHub, which will show what is wrong with them.
+- The owner chooses a container scanner or a signing method (for example one their
+  registry supports).
+- Images are to be published somewhere other than the owner's registry.
 - The repository is about to be published: run a general secret scanner first.

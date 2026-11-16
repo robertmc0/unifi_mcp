@@ -3,8 +3,9 @@
 > **Status:** the container image and the Compose examples are implemented and tested on
 > `linux/amd64` ([ADR 0017](adr/0017-container-image-and-compose.md),
 > [ADR 0028](adr/0028-compose-examples-and-container-tests.md)). `linux/arm64` is tested
-> on GitHub's native arm64 runner (the container tests and the image smoke test). Images
-> are built locally; no registry images are published yet ([release.md](release.md)). The
+> on GitHub's native arm64 runner (the container tests and the image smoke test). This
+> project publishes no image: you build it, and can push it to your own registry
+> ([release.md](release.md#building-the-image-and-pushing-it-to-your-registry)). The
 > two-network and HTTPS examples are in [networking.md](networking.md).
 
 ## Requirements
@@ -31,6 +32,10 @@ another file.
    docker build -t unifi-local-mcp:local .
    ```
 
+   If you keep images in your own registry, build and push the image there instead
+   ([release.md](release.md#building-the-image-and-pushing-it-to-your-registry)) and, in
+   step 3, also set `UNIFI_MCP_IMAGE` to it, by digest.
+
 2. Create a deployment directory with the example file, a data directory and the master
    key:
 
@@ -47,7 +52,9 @@ another file.
 
 3. If your user id is not 1000, set it for Compose: put `UNIFI_MCP_UID` and
    `UNIFI_MCP_GID` in a `.env` file next to `compose.yml`, using the values from `id -u`
-   and `id -g`. The container runs as the user who owns `data/` and the key file.
+   and `id -g`. The container runs as the user who owns `data/` and the key file. An
+   image from your registry goes in the same file:
+   `UNIFI_MCP_IMAGE=<registry>/unifi-local-mcp@sha256:<digest>`.
 4. Start it and check that it is healthy:
 
    ```sh
@@ -110,7 +117,9 @@ backup written to `/data/backups/` inside the container is in `data/backups/` on
 ### Upgrading
 
 1. Take a backup: `docker compose exec unifi-mcp unifi-mcp db backup`.
-2. Build the new image (`git pull && docker build -t unifi-local-mcp:local .`).
+2. Build the new image (`git pull && docker build -t unifi-local-mcp:local .`). With
+   your own registry: build and push the new version, and set `UNIFI_MCP_IMAGE` in `.env`
+   to its digest ([release.md](release.md#building-the-image-and-pushing-it-to-your-registry)).
 3. `docker compose up -d`. If the database schema changed, the service writes a
    pre-migration backup and then upgrades the database. If anything fails, it does not
    start and the database is unchanged ([backup-restore.md](backup-restore.md)).

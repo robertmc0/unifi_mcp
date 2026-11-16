@@ -2,8 +2,8 @@
 
 > **Status: no release has been made.** The checks, the bill of materials and the
 > workflows described here exist and pass on the development tree (version 0.0.0). The
-> release workflow itself has never run, and publishing is switched off
-> ([ADR 0029](adr/0029-supply-chain-and-release.md)).
+> release workflow itself has never run. This project publishes no image: you build it
+> and push it to your own registry ([ADR 0029](adr/0029-supply-chain-and-release.md)).
 
 This page is for the maintainer who cuts a release. Operators upgrading an installation
 want [installation.md](installation.md#upgrading).
@@ -14,8 +14,8 @@ want [installation.md](installation.md#upgrading).
   `package.json`, in the service (`SERVICE_VERSION`) and in a section of
   [CHANGELOG.md](../CHANGELOG.md).
 - A git tag `v<version>` on the commit that was verified.
-- Optionally, a container image for `linux/amd64` and `linux/arm64` on GHCR. **Off until
-  you turn it on** (below).
+- No published image. The image is built from the tagged commit and pushed to your own
+  registry ([below](#building-the-image-and-pushing-it-to-your-registry)).
 
 ## Before tagging
 
@@ -31,15 +31,15 @@ npm run release:verify -- --version 1.2.3
 npm run sbom
 ```
 
-| Command                   | What it shows                                                                                                                                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run check`           | Formatting, lint, types and the whole test suite, including the static checks of this page and the secret scan of the tracked files.                                                                      |
-| `npm run api:reconcile`   | The vendor contracts, the inventories, the generated schemas and the coverage matrix agree.                                                                                                               |
-| `npm run test:containers` | The image builds and the three Compose examples and the maintenance drill work on it. Needs Docker.                                                                                                       |
-| `npm audit`               | No known vulnerability in any dependency. `npm audit signatures` checks the registry's signatures and attestations.                                                                                       |
-| `npm run release:verify`  | One version everywhere and in the changelog; Node.js and the base image pinned and equal; every action pinned by commit; nothing forbidden tracked; a clean tree; no secret in the tree or in any commit. |
-| `npm run scan:secrets`    | The secret scan alone, over the tree and the whole history.                                                                                                                                               |
-| `npm run sbom`            | Writes `release/sbom.cdx.json` (CycloneDX) and `release/sbom.spdx.json` (SPDX): the production dependencies the image installs, from the lockfile.                                                        |
+| Command                   | What it shows                                                                                                                                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`           | Formatting, lint, types and the whole test suite, including the static checks of this page and the secret scan of the tracked files.                                                                                                           |
+| `npm run api:reconcile`   | The vendor contracts, the inventories, the generated schemas and the coverage matrix agree.                                                                                                                                                    |
+| `npm run test:containers` | The image builds and the three Compose examples and the maintenance drill work on it. Needs Docker.                                                                                                                                            |
+| `npm audit`               | No known vulnerability in any dependency. `npm audit signatures` checks the registry's signatures and attestations.                                                                                                                            |
+| `npm run release:verify`  | One version everywhere and in the changelog; Node.js and the base image pinned and equal; every action pinned by commit; no workflow with a write permission; nothing forbidden tracked; a clean tree; no secret in the tree or in any commit. |
+| `npm run scan:secrets`    | The secret scan alone, over the tree and the whole history.                                                                                                                                                                                    |
+| `npm run sbom`            | Writes `release/sbom.cdx.json` (CycloneDX) and `release/sbom.spdx.json` (SPDX): the production dependencies the image installs, from the lockfile.                                                                                             |
 
 Also read the vendor portals again for new API revisions and newly published APIs, and
 update the evidence dates (ADR 0024, `api-specs/README.md`).
@@ -83,36 +83,37 @@ example by containing `synthetic`.
    both architectures, and the SBOM as a workflow artefact. It fails if the tag and the
    version in the tree differ.
 
-## Publishing the image (off by default)
+## Building the image and pushing it to your registry
 
-The workflow pushes an image only when the repository variable `PUBLISH_IMAGE` is
-`true` **and** the run is for a version tag. To turn it on: repository _Settings →
-Secrets and variables → Actions → Variables → New repository variable_, name
-`PUBLISH_IMAGE`, value `true`. Delete the variable to turn it off again.
-
-When on, the workflow builds the image on a native runner of each architecture, pushes
-`ghcr.io/<owner>/unifi-local-mcp:<version>-amd64` and `…-arm64` with BuildKit's
-provenance and SBOM attestations, and joins them as
-`ghcr.io/<owner>/unifi-local-mcp:<version>`. It uses the workflow's own token, with
-write access to packages in those two jobs only.
-
-There is no `latest` tag. Operators should deploy by digest:
+This project publishes no image. Build it from the tagged commit, on a machine of the
+architecture it will run on ([installation.md](installation.md#requirements)), and push
+it to your own registry:
 
 ```sh
-docker buildx imagetools inspect ghcr.io/<owner>/unifi-local-mcp:1.2.3   # shows the digest
+git checkout v1.2.3
+REGISTRY=registry.example.lan:5000        # your registry
+docker build --build-arg VERSION=1.2.3 -t "$REGISTRY/unifi-local-mcp:1.2.3" .
+docker push "$REGISTRY/unifi-local-mcp:1.2.3"
 ```
 
-and set `UNIFI_MCP_IMAGE=ghcr.io/<owner>/unifi-local-mcp@sha256:<digest>` for the Compose
-files.
-
-## Building it yourself
-
-The image is reproducible from a checkout in the sense that matters here: the base
-image is pinned by digest and the dependencies by the lockfile's integrity hashes.
+`docker push` ends with the image's digest (`1.2.3: digest: sha256:…`). Run the image by
+that digest, so that the host runs exactly what you built and tested. In the `.env` file
+next to the Compose file:
 
 ```sh
-docker build --build-arg VERSION=1.2.3 -t unifi-local-mcp:1.2.3 .
+UNIFI_MCP_IMAGE=registry.example.lan:5000/unifi-local-mcp@sha256:<digest>
 ```
+
+then `docker compose pull && docker compose up -d`. There is no `latest` tag.
+
+- If `docker build` says the result stays in the build cache only, your default builder
+  is not Docker's own (`docker buildx ls`): add `--load`, or use `--builder default`.
+- Run `docker login <registry>` first if your registry needs it. Give the registry a TLS
+  certificate your Docker hosts trust; listing it under `insecure-registries` in
+  Docker's `daemon.json` moves images without TLS.
+- A rebuild of the same commit installs the same software: the base image is pinned by
+  digest and the npm packages by the lockfile's integrity hashes. Keep the files of
+  `npm run sbom` with the release; they list the npm packages the image contains.
 
 ## Rolling back
 
@@ -123,15 +124,15 @@ database from a newer one rather than guessing.
 
 ## What is not done
 
-- The image is **not signed** (no cosign or Notation signature). The provenance
-  attestation says which workflow built it, on GitHub's word.
+- The image is **not signed** (no cosign or Notation signature) and has no build
+  attestation. It is built on your host; sign it in your registry if it supports that.
 - **No vulnerability scan of the image** runs in CI. `npm audit` covers the npm
   dependencies; the base image's operating-system packages are covered only by keeping
   its pin current (Dependabot proposes updates). Scan a built image yourself with a
   scanner you trust, for example `docker scout cves <image>` or Trivy.
-- The release workflow and publishing have **never run**: they need a version tag, and
-  publishing is switched off. The check workflow, including its arm64 jobs, has run on
-  GitHub ([ADR 0029](adr/0029-supply-chain-and-release.md)).
+- The release workflow has **never run**: it needs a version tag. The check workflow,
+  including its arm64 jobs, has run on GitHub
+  ([ADR 0029](adr/0029-supply-chain-and-release.md)).
 
 ## Reporting a vulnerability
 

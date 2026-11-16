@@ -760,6 +760,12 @@ ADR 0019 §7.
 Started 2026-11-16 by the owner's decision, with the Phase 4 gate open on one item
 (verified Access contract evidence, which needs an installed Access).
 
+**Owner's decision (2026-11-16, later the same day): no GHCR.** The project delivers
+source; the owner builds the image locally, pushes it to their own container registry
+and runs it locally. The GHCR jobs were removed from `release.yml`
+([ADR 0029](adr/0029-supply-chain-and-release.md) decision 5); the "optional GHCR
+workflow" of the spec's Phase 5 tasks is therefore not built.
+
 Spec §16 tasks: dual-network Docker tests, TLS pinning/CA and override warnings, admin
 MFA, Prometheus metrics, backup/restore drills, docs completeness, CI/security checks,
 AMD64/ARM64 builds, performance/queue tests, SBOM and optional GHCR workflow. Also
@@ -870,7 +876,8 @@ backups, `client-codex.md`, `development.md` and `release.md`.
    SBOM in CycloneDX and SPDX (`npm run sbom`, 17 production components); `npm audit`
    (0 vulnerabilities) and `npm audit signatures`; CI jobs for all of these, and the
    container tests and image smoke test on amd64 and arm64 runners; `release.yml`, which
-   publishes to GHCR only with the repository variable `PUBLISH_IMAGE=true`; Dependabot;
+   verifies and tests a version tag and publishes nothing (GHCR jobs removed by the
+   owner's decision, see above); Dependabot;
    issue templates. No third-party action added. Docs: [release.md](release.md).
    **Not done, recorded in the ADR:** container vulnerability scanning and image signing
    (they need a scanner or signer the owner chooses), and a general-purpose secret
@@ -987,8 +994,8 @@ Reliability and operations:
       networks (2026-11-16). Two physical interfaces: not verified (see the security
       review).
 - [ ] TLS pinning/CA, admin MFA, Prometheus metrics, backup/restore drills, SBOM, optional
-      GHCR workflow. All implemented and tested locally. Not verified: a real Prometheus
-      server, a real authenticator app, any workflow run on GitHub (including GHCR
-      publishing).
+      GHCR workflow. All implemented and tested, except the GHCR workflow, which the owner
+      decided against (images go to the owner's own registry). Not verified: a real
+      Prometheus server, a real authenticator app.
 - [ ] Manual matches actual commands and UI. Checked mechanically; open: a user
       walkthrough, a browser click-through of the admin pages, and the Codex guide.
