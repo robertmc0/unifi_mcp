@@ -198,7 +198,9 @@ fail, and put the code back. The ADRs record such mutation checks.
 
 The live tests only read, are opt-in, and never run in CI. How to run them and what they
 record is on each application's page
-([Network](applications-network.md#testing-against-a-real-console)). The optional write
+([Network](applications-network.md#testing-against-a-real-console),
+[Protect](applications-protect.md#testing-against-a-real-console),
+[Access](applications-access.md#testing-against-a-real-console)). The optional write
 runbooks ([Network](runbook-network-writes.md), [Protect](runbook-protect-writes.md)) are
 manual, never automated, and need your approval at every high-risk step. Never commit a
 console's address, certificate pin, key, or the names and ids it returns.

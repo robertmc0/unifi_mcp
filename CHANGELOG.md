@@ -138,6 +138,12 @@ contract has been verified (`docs/phase-checklist.md`).
 - Access notifications (the documented WebSocket) as the event stream
   `unifi://consoles/<id>/access/notifications` (ADR 0023 §6).
 - Operator guide `docs/applications-access.md`.
+- Opt-in live read-only test for Access (`tests/integration-live-readonly/access.test.ts`,
+  never in CI), for the gate's live evidence: every read and the notification WebSocket,
+  with a declared version and without the 4.2.16 bound, the system-log query as the one
+  POST the read-only guard lets through, and a random token as a control. Dry-run against
+  the synthetic Access API (`tests/fixtures/serve-access-console.ts`). The coverage matrix
+  labels a live record's declared version "as declared, not observed".
 - Other applications as disabled slots (ADR 0024): UniFi Talk, UniFi Connect and UniFi
   Drive are reported as `unavailable: official_local_api_not_documented`, InnerSpace as
   `unavailable: adapter_not_implemented`. `unifi_list_modules` gains a `status` for every

@@ -17,18 +17,26 @@ import * as prettier from 'prettier';
 import type { ExecutionCall, ExecutorOutcome, OperationExecutor } from '@unifi-local-mcp/core';
 import { connectTls, type ConsoleConnection, type EgressGuard } from '@unifi-local-mcp/unifi-api';
 
-/** Refuses anything but a GET of a read, and records what was sent. */
+/**
+ * Refuses anything but a GET of a read, and records what was sent. A read that its contract
+ * documents as a POST (Access's system-log query, PDF §9.2) passes only when the test names
+ * its operation id in `postReads`; a write never passes, whatever its method.
+ */
 export class ReadOnlyGuard implements OperationExecutor {
   readonly sent: string[] = [];
   readonly #inner: OperationExecutor;
-  constructor(inner: OperationExecutor) {
+  readonly #postReads: ReadonlySet<string>;
+  constructor(inner: OperationExecutor, options: { postReads?: readonly string[] } = {}) {
     this.#inner = inner;
+    this.#postReads = new Set(options.postReads);
   }
   execute(call: ExecutionCall): Promise<ExecutorOutcome> {
-    if (call.descriptor.httpMethod !== 'GET' || call.descriptor.effect !== 'read') {
-      throw new Error(`Live tests never send ${call.descriptor.httpMethod} requests.`);
+    const { httpMethod, effect, operationId, pathTemplate } = call.descriptor;
+    const postRead = httpMethod === 'POST' && this.#postReads.has(operationId);
+    if (effect !== 'read' || (httpMethod !== 'GET' && !postRead)) {
+      throw new Error(`Live tests never send ${httpMethod} requests for ${operationId}.`);
     }
-    this.sent.push(`GET ${call.descriptor.pathTemplate}`);
+    this.sent.push(`${httpMethod} ${pathTemplate}`);
     return this.#inner.execute(call);
   }
 }
@@ -74,6 +82,8 @@ export async function writeReport(path: string, report: object): Promise<void> {
 export interface Outcome {
   operationId: string;
   outcome: string;
+  /** For a failure: the HTTP status and a vetted code, as `httpDetail` gives them. */
+  detail?: string;
   mismatches?: string[];
 }
 

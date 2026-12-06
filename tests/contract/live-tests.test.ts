@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import defaultConfig from '../../vitest.config.ts';
-import { mismatchSummary } from '@unifi-local-mcp/core';
-import { okOutcome } from '../integration-live-readonly/shared.ts';
+import { mismatchSummary, type ExecutionCall } from '@unifi-local-mcp/core';
+import { okOutcome, ReadOnlyGuard } from '../integration-live-readonly/shared.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
 const read = (path: string) => readFile(join(ROOT, path), 'utf8');
@@ -25,12 +25,36 @@ describe('live tests', () => {
     expect(pkg.scripts['check']).not.toMatch(/live/);
   });
 
-  it('guard every request: only GETs of reads pass', async () => {
-    const shared = await read('tests/integration-live-readonly/shared.ts');
-    expect(shared).toContain(
-      "call.descriptor.httpMethod !== 'GET' || call.descriptor.effect !== 'read'",
-    );
+  it('guard every request: GETs of reads, and POSTs only of reads the test names', async () => {
+    const passed: string[] = [];
+    const inner = {
+      execute: (call: ExecutionCall) => {
+        passed.push(call.descriptor.operationId);
+        return Promise.resolve({ ok: true as const, data: null });
+      },
+    };
+    const call = (operationId: string, httpMethod: string, effect: string) =>
+      ({ descriptor: { operationId, httpMethod, effect, pathTemplate: '/p' } }) as ExecutionCall;
+    const guard = new ReadOnlyGuard(inner, { postReads: ['access.logs.list'] });
+    await guard.execute(call('access.doors.list', 'GET', 'read'));
+    await guard.execute(call('access.logs.list', 'POST', 'read'));
+    for (const [operationId, method, effect] of [
+      ['access.doors.unlock', 'PUT', 'write'],
+      ['access.logs.list', 'POST', 'write'], // named, but not a read
+      ['access.users.list', 'POST', 'read'], // a POST read that is not named
+      ['access.doors.list', 'GET', 'write'],
+      ['access.doors.list', 'DELETE', 'read'],
+    ] as const) {
+      expect(() => guard.execute(call(operationId, method, effect))).toThrow(/never send/);
+    }
+    expect(() =>
+      new ReadOnlyGuard(inner).execute(call('access.logs.list', 'POST', 'read')),
+    ).toThrow(/never send/);
+    expect(passed).toEqual(['access.doors.list', 'access.logs.list']);
+    expect(guard.sent).toEqual(['GET /p', 'POST /p']);
+
     // The WebSocket probe sends one GET upgrade and reads only its status line.
+    const shared = await read('tests/integration-live-readonly/shared.ts');
     expect(shared).toContain('`GET ${connection.endpoint.basePath}${options.path} HTTP/1.1`');
     expect(shared.match(/socket\.write\(/g)).toHaveLength(1);
   });
@@ -38,6 +62,7 @@ describe('live tests', () => {
   it.each([
     ['network', 'NETWORK_READS', /NETWORK_WRITES|NETWORK_OPERATIONS|ADAPTER_OPERATIONS/],
     ['protect', 'PROTECT_READS', /PROTECT_WRITES|PROTECT_OPERATIONS|ADAPTER_OPERATIONS/],
+    ['access', 'ACCESS_LIVE_READS', /ACCESS_WRITES|ACCESS_OPERATIONS|ADAPTER_OPERATIONS/],
   ])(
     '%s: register only reads, use the guard, and keep the hard lock on',
     async (module, reads, writes) => {
@@ -45,11 +70,22 @@ describe('live tests', () => {
       expect(source).toContain(`for (const descriptor of ${reads}) registry.register(descriptor);`);
       expect(source).not.toMatch(writes);
       expect(source).toContain('new ReadOnlyGuard(new UnifiExecutor(');
-      expect(source).not.toMatch(/new UnifiExecutor\((?!\{ consoles, egress, logger \}\)\))/);
+      expect(source).not.toMatch(/new UnifiExecutor\((?!\{ consoles, egress, logger \}\))/);
       expect(source).toContain('deployment: { forceReadOnly: true }');
       expect(source).toContain(`allow: ['${module}.*.read']`);
+      // Only Access names a POST read: its system-log query (PDF §9.2).
+      expect(source.match(/postReads/g)?.length ?? 0).toBe(module === 'access' ? 1 : 0);
     },
   );
+
+  it('access: registers the adapter reads without the upper bound, and may POST only the log query', async () => {
+    const source = await read('tests/integration-live-readonly/access.test.ts');
+    expect(source).toContain('const ACCESS_LIVE_READS = ACCESS_READS.map(withoutUpperBound);');
+    expect(source).toContain("const LOG_QUERY = 'access.logs.list';");
+    expect(source).toContain('postReads: [LOG_QUERY]');
+    // The bound is removed only where it is the expected `<=4.2.16`; the minimum stays.
+    expect(source).toContain('const suffix = ` <=${ACCESS_MAX_VERSION}`;');
+  });
 });
 
 describe('live report outcomes', () => {

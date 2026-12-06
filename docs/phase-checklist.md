@@ -552,6 +552,9 @@ clean stop).
 
 ## Phase 4 — Access and other documented modules
 
+Update (2026-12-06): the owner reports that Access is now installed on their local
+system; see the gate review below. The constraint as it stood until then:
+
 Test-console constraint (owner confirmed 2026-11-12): only Network and Protect are
 installed; Access is not installed. The owner therefore cannot supply an installed Access
 version or download its documentation from this console, verify its token-scope UI, or
@@ -733,7 +736,29 @@ labelled so in every guide. Nothing else in Phase 4 is waiting.
   is carried into the Phase 5 gate review; it is not waived.
 - InnerSpace stays unavailable (`unavailable: adapter_not_implemented`, ADR 0024).
 
-**Open, owner's choice:** how to get evidence A or C (install Access on the test
+**Access installed (2026-12-06).** The owner installed Access, so both kinds of evidence can
+now be gathered ([ADR 0021](adr/0021-access-contract-version-evidence.md) §6):
+
+- [ ] Evidence A (owner): the installed version, and the SHA-256 of the documentation
+      downloaded from it, compared with the pinned PDF.
+- [x] Live read-only test (2026-12-06): `tests/integration-live-readonly/access.test.ts`.
+      Every read and the notification WebSocket, a declared version, the reads without the
+      4.2.16 bound in the test process only, the system-log query as the one POST the
+      read-only guard lets through (now checked by behaviour in
+      `tests/contract/live-tests.test.ts`, 2 mutation checks), a random token as a
+      control. Dry-run against `tests/fixtures/serve-access-console.ts`: every read
+      answered; broken answers, an older version, a wrong pin and a wrong token each named
+      their cause. The coverage matrix labels a declared version "as declared, not
+      observed". Docs: [applications-access.md](applications-access.md#testing-against-a-real-console).
+- [ ] Evidence C (owner): one run of that test on the installed Access. Then: commit the
+      record as `docs/api-coverage/live/access-2026-03-23.json`; add it to the list in
+      `tests/contract/api-coverage-matrix.test.ts` and let its live checks accept `access`
+      operation ids and the POST log query; update the provenance note, the Limitations of
+      `applications-access.md` and ADR 0021 (bound).
+- Still open: whether the gate needs A **or** C (this review) or A **and** C (ADR 0021
+  §4). Doing both settles it.
+
+**Open, owner's choice (before 2026-12-06):** how to get evidence A or C (install Access on the test
 console, or use another console), or to accept the phase as "complete on synthetic
 evidence" with the gate item recorded as not met. The second is a deviation from the
 milestone rule and would need an ADR.

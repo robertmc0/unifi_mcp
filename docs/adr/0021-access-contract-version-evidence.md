@@ -202,6 +202,27 @@ Requirement", otherwise §1.5's 1.9.1, and the higher of two disagreeing vendor 
 that range. 4.2.16 is the newest version the PDF's change log covers. Widening the bound
 needs evidence A or C for the newer version, recorded in this ADR.
 
+## 6. Collecting evidence A and C (2026-12-06)
+
+The owner reported on 2026-12-06 that Access is now installed "on my local system". Its
+version is not yet recorded here.
+
+- **Evidence A.** The owner downloads the documentation from the installed Access (§1.1:
+  Settings > General > Advanced > API Token) and compares its SHA-256 with the pinned PDF
+  (`6abb576c…`). If they are equal, the hosted PDF is that version's documentation. If not,
+  it is a new contract revision `api-specs/access/<version>/`; such a file has no public URL
+  that `npm run api:fetch-specs` could download and verify, so its provenance needs a
+  decision first.
+- **Evidence C.** `tests/integration-live-readonly/access.test.ts` runs every read and the
+  notification WebSocket against the installed Access, read-only and opt-in like the
+  Network and Protect live tests ([applications-access.md](../applications-access.md#testing-against-a-real-console)).
+  It declares the version the owner gives. In that test process only, the reads keep
+  their stated minimum but not the U1 upper bound: with the bound, a version above 4.2.16
+  would be refused before any request was sent, and the run could never produce the
+  evidence that §5 requires to move the bound. The service's ranges are unchanged. The
+  report records whether the version is inside the bound.
+- The bound moves only after the owner has reviewed the results, recorded in this ADR.
+
 ## Re-evaluation triggers
 
 - Ubiquiti publishes a versioned or machine-readable Access contract, or a documented read

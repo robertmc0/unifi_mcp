@@ -103,18 +103,21 @@ interface Implementation {
 /**
  * A reviewed result of the opt-in live read-only test (`UNIFI_LIVE_REPORT`), committed as
  * docs/api-coverage/live/<application>-<revision>.json. It holds operation ids, outcomes
- * and the console version, never names, addresses, ids or data.
+ * and the console version, never names, addresses, ids or data. Access reports no version:
+ * its record says `versionSource: "declared"` (ADR 0021 §5), and the matrix says so too.
  */
 interface LiveRecord {
   module: string;
   revision: string;
   date: string;
   applicationVersion: string;
+  versionSource?: 'declared';
   results: { operationId: string; outcome: string }[];
 }
 
 function isLiveRecord(value: unknown): value is LiveRecord {
   const r = value as Partial<LiveRecord> | null;
+  const versionSource: unknown = r?.versionSource;
   return (
     typeof r?.module === 'string' &&
     typeof r.revision === 'string' &&
@@ -122,6 +125,7 @@ function isLiveRecord(value: unknown): value is LiveRecord {
     /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
     typeof r.applicationVersion === 'string' &&
     /^[0-9][0-9A-Za-z.+-]{0,63}$/.test(r.applicationVersion) &&
+    (versionSource === undefined || versionSource === 'declared') &&
     Array.isArray(r.results) &&
     r.results.every((x) => typeof x.operationId === 'string' && typeof x.outcome === 'string')
   );
@@ -217,7 +221,7 @@ function markdown(p: Provenance, ops: CoverageOperation[], live?: LiveRecord): s
     lines.push(
       `| Reviewed risk | ${risk('high')} high (human approval), ${risk('medium')} medium, ${risk('low')} low |`,
       `| Off by default | ${reviewed.filter((o) => o.defaultDisabled === true).length} |`,
-      `| Live read-only validation | ${count((o) => o.liveReadValidation)}${live === undefined ? ' (opt-in, never in CI; not yet recorded)' : ` (${live.date}, ${APPLICATION_NAMES[p.application]} ${live.applicationVersion}; opt-in, never in CI)`} |`,
+      `| Live read-only validation | ${count((o) => o.liveReadValidation)}${live === undefined ? ' (opt-in, never in CI; not yet recorded)' : ` (${live.date}, ${APPLICATION_NAMES[p.application]} ${live.applicationVersion}${live.versionSource === 'declared' ? ' as declared, not observed' : ''}; opt-in, never in CI)`} |`,
       '',
       '## Evidence',
       '',

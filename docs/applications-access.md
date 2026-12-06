@@ -1,10 +1,11 @@
 # UniFi Access
 
 > **Status: Phase 4, in progress.** All 39 Access reads, 58 writes and the notification
-> WebSocket are available and tested against a synthetic Access API. Access has not been tested against a real console:
-> the project's test console has no Access, and the contract is a PDF transcribed by this
-> project ([Limitations](#limitations)). What is carried forward:
-> [phase-checklist.md](phase-checklist.md#phase-4--access-and-other-documented-modules).
+> WebSocket are available and tested against a synthetic Access API. Access has not been
+> tested against a real console yet, and the contract is a PDF transcribed by this project
+> ([Limitations](#limitations)). A live read-only test is ready for an installed Access
+> ([Testing against a real console](#testing-against-a-real-console)). What is carried
+> forward: [phase-checklist.md](phase-checklist.md#phase-4--access-and-other-documented-modules).
 
 The service uses the **official local** UniFi Access API on each console,
 `https://<console>:12445/api/v1/developer/…`, with the API token you stored for the
@@ -224,9 +225,79 @@ from 1.20.11.
 NFC card tokens are returned (they address cards in the API and are not the card's
 secret); they need the `biometric_or_access_identity` grant.
 
+## Testing against a real console
+
+`npm run test:live` runs every Access read and the notification WebSocket against your
+console from a source checkout. It is never part of `npm run check` or CI. Its report is
+the live evidence that the Phase 4 gate asks for
+([ADR 0021](adr/0021-access-contract-version-evidence.md), evidence C).
+
+1. In UniFi Access, create a token for the test (Settings > General > Advanced > API
+   Token) with only the `view:*` scopes: `view:user`, `view:visitor`, `view:policy`,
+   `view:space`, `view:device`, `view:credential`, `view:system_log` and `view:webhook`.
+   Save it in a file only you can read.
+2. Get the pin of the certificate on the Access port, which is not the console's own
+   certificate on 443: `unifi-mcp console check <alias> --module access` shows it, or
+
+   ```sh
+   openssl s_client -connect <console address>:12445 </dev/null 2>/dev/null \
+     | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der \
+     | openssl dgst -sha256 -binary | base64
+   ```
+
+   prints it; put `sha256/` in front. Run either from a machine you trust on the
+   console's network.
+
+3. Run the test with the version that UniFi Access shows:
+
+   ```sh
+   UNIFI_LIVE_HOST=<console address> \
+   UNIFI_LIVE_ACCESS_TOKEN_FILE=<file with the token> \
+   UNIFI_LIVE_ACCESS_TLS_PIN=sha256/… \
+   UNIFI_LIVE_ACCESS_VERSION=<x.y.z> \
+   UNIFI_LIVE_ACCESS_REPORT=docs/api-coverage/live/access-2026-03-23.json \
+   npm run test:live -- tests/integration-live-readonly/access.test.ts
+   ```
+
+   Set `UNIFI_LIVE_ACCESS_PORT` if Access does not listen on 12445.
+
+What the test does:
+
+- Only the reads are registered, the hard lock is on and the client can only read. A guard
+  refuses anything that is not a GET, except the system-log query, the one read the PDF
+  documents as a POST (§9.2).
+- Access reports no version, so the test declares the one you give. It runs each read from
+  its stated minimum, **without the 4.2.16 upper bound**: the run is the evidence for a
+  newer version, so it has to reach one. The report says whether your version is inside
+  the bound. The service itself still refuses versions above 4.2.16.
+- Each list is followed by a read of its first item. A list without items is reported as
+  `ok (empty)` and its item read is skipped; the coverage matrix counts neither as
+  validated. The NFC enrollment read is always skipped: only a write starts a session.
+- System logs: one page of at most 10 entries of each of the six topics, from the last 30
+  days, then one log resource if an entry names one.
+- It listens to the notification WebSocket for 60 seconds
+  (`UNIFI_LIVE_ACCESS_LISTEN_SECONDS` sets 0 to 600; 0 leaves it out). If you have a
+  doorbell, ring it then, or unlock a door remotely. Each message is checked against its
+  contract schema and classified as the service would, then dropped. A window without
+  messages is reported as skipped.
+- Last, it repeats one read with a random token as a control (one failed sign-in on
+  Access). The test fails if Access accepts that token.
+- A failure names its cause, for example `tls_pin_mismatch` or `upstream_unauthorized`,
+  with the HTTP status and the Access result code in `detail`. For a response that does
+  not match the contract, it names the fields and the kind of mismatch, never their values.
+
+The report holds operation ids and outcomes, the version you declared and whether it is
+inside the bound, the port (12445, 12455 or `custom`), the outcome of each log topic,
+notification counts by documented event name, and the outcome of the random token. It
+holds no names, ids, e-mail addresses or data. Read it before you commit it.
+
+The test was dry-run against the synthetic Access API
+(`tests/fixtures/serve-access-console.ts`), including broken answers, a wrong pin and a
+wrong token.
+
 ## Limitations
 
-- **Not tested on a real Access console.** The schemas follow this project's transcription
+- **Not tested on a real Access console yet.** The schemas follow this project's transcription
   of the PDF; where the PDF disagrees with itself, the transcription records the choice
   ([ADR 0022](adr/0022-access-contract-transcription.md), Evidence). A real console may
   answer differently: a response that does not match is refused as
