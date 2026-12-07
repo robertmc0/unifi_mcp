@@ -10,7 +10,7 @@
  */
 import * as z from 'zod';
 
-const UNLISTED = { message: 'A documented variant must match its own schema.', abort: true };
+const UNLISTED = { error: 'A documented variant must match its own schema.', abort: true };
 function unlisted(values: readonly string[]): (value: string) => boolean {
   return (value) => !values.includes(value);
 }
@@ -736,7 +736,7 @@ const ExternalArmProfileRequestIn = z.strictObject({
         ])
         .optional(),
     })
-    .refine((value) => Object.keys(value).length >= 1, { message: 'At least 1 properties.' })
+    .refine((value) => Object.keys(value).length >= 1, { error: 'At least 1 properties.' })
     .optional(),
   alarm_ids: z.array(z.string().min(1).max(4096)).max(1000).optional(),
   pin_code: z.string().min(4).max(6).regex(new RegExp('^\\d{4,6}$', 'u')).nullable().optional(),
@@ -931,13 +931,13 @@ const ExternalArmProfilePatchIn = z
           ])
           .optional(),
       })
-      .refine((value) => Object.keys(value).length >= 1, { message: 'At least 1 properties.' })
+      .refine((value) => Object.keys(value).length >= 1, { error: 'At least 1 properties.' })
       .nullable()
       .optional(),
     alarm_ids: z.array(z.string().min(1).max(4096)).max(1000).nullable().optional(),
     pin_code: z.string().min(4).max(6).regex(new RegExp('^\\d{4,6}$', 'u')).nullable().optional(),
   })
-  .refine((value) => Object.keys(value).length >= 1, { message: 'At least 1 properties.' });
+  .refine((value) => Object.keys(value).length >= 1, { error: 'At least 1 properties.' });
 const AssetFileTypeIn = z.enum(['animations']);
 const FileNameOut = z.string();
 const AssetFileTypeOut = z.string();

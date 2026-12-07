@@ -76,14 +76,14 @@ export function isValidPermission(permission: string): boolean {
 }
 
 const Selector = z.string().refine(isValidSelector, {
-  message:
+  error:
     'Selector must be "<module>.<category>.<read|write>" (segments may be "*") or ' +
     '"operation:<operationId>".',
 });
 const Selectors = z.array(Selector).max(500);
 const Id = z.string().regex(ID, 'Invalid identifier.');
 const GrantableTag = z.enum(GRANTABLE_SENSITIVITY_TAGS, {
-  message: 'Unknown sensitivity tag, or "credential", which can never be granted.',
+  error: 'Unknown sensitivity tag, or "credential", which can never be granted.',
 });
 const AnyTag = z.enum(SENSITIVITY_TAGS);
 const SiteSet = z.union([z.literal('*'), z.array(Id).min(1).max(1000)]);

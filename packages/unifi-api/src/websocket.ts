@@ -142,7 +142,8 @@ export function openWebSocket(options: WebSocketOptions): Promise<WebSocketConne
         headerValue(res.headers['sec-websocket-accept']) === expectedAccept &&
         res.headers['sec-websocket-extensions'] === undefined &&
         res.headers['sec-websocket-protocol'] === undefined;
-      if (!valid) {
+      // The upgrade must arrive on the verified socket itself (createConnection above).
+      if (!valid || upgraded !== socket) {
         upgraded.destroy();
         fail(
           new WebSocketError('handshake_invalid', 'The console answered with an invalid upgrade.'),
@@ -156,7 +157,7 @@ export function openWebSocket(options: WebSocketOptions): Promise<WebSocketConne
       settled = true;
       clearTimeout(timer);
       options.signal.removeEventListener('abort', onAbort);
-      resolve(new WebSocketConnection(upgraded as TLSSocket, head, options));
+      resolve(new WebSocketConnection(socket, head, options));
     });
     req.on('error', (error) => {
       fail(

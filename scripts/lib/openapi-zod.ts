@@ -670,7 +670,7 @@ export class OpenApiZodGenerator {
         if (typeof min === 'number' && min > 0) code += `.min(${String(min)})`;
         code += `.max(${String(typeof max === 'number' ? max : DEFAULT_MAX_ITEMS)})`;
         if (schema['uniqueItems'] === true) {
-          code += '.refine(unique, { message: UNIQUE })';
+          code += '.refine(unique, { error: UNIQUE })';
           this.usesUnique = true;
         }
         return code;
@@ -769,7 +769,7 @@ export class OpenApiZodGenerator {
     if (typeof min !== 'number' || !Number.isInteger(min) || min < 0) {
       fail(where, 'minProperties must be a non-negative integer');
     }
-    return `${code}.refine((value) => Object.keys(value).length >= ${String(min)}, { message: ${literal(`At least ${String(min)} properties.`)} })`;
+    return `${code}.refine((value) => Object.keys(value).length >= ${String(min)}, { error: ${literal(`At least ${String(min)} properties.`)} })`;
   }
 
   #stringCode(schema: Schema, flavour: Flavour, where: string): string {
@@ -1181,7 +1181,7 @@ export function generateZodModule(doc: OpenApiDocument, options: GeneratorOption
       : []),
     ...(generator.usesUnlisted
       ? [
-          `const UNLISTED = { message: 'A documented variant must match its own schema.', abort: true };`,
+          `const UNLISTED = { error: 'A documented variant must match its own schema.', abort: true };`,
           `function unlisted(values: readonly string[]): (value: string) => boolean {`,
           `  return (value) => !values.includes(value);`,
           `}`,

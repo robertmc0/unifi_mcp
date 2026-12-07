@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; Windows only; it reaches the stdio bridge
   through the MCP client SDK) and the development-only `minimatch` override raised to
   11.0.10 (ADR 0002).
+- Development tools updated: `@types/node` 26.6.11, ESLint 10.16.0, `globals` 17.15.0,
+  Prettier 3.10.2, typescript-eslint 8.74.0, Vitest 5.1.2. TypeScript stays at 6.0.3, and
+  Dependabot no longer proposes TypeScript 7, which typescript-eslint does not support yet
+  (ADR 0002). Zod's deprecated `message` option is now `error`, in the hand-written schemas
+  and the schema generator (generated schemas regenerated; no change in behaviour). The
+  WebSocket upgrade now uses the verified TLS socket it was requested on instead of a type
+  cast.
 
 - A restore no longer replaces the database set aside by an earlier restore in the same
   second: the `…pre-restore-<timestamp>` name gets `-2`, `-3`, … when it is taken.

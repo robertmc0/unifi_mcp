@@ -51,6 +51,13 @@ type stripping, and the shipped code is exactly the type-checked code.
 - 2026-12-06: three new advisories cover minimatch up to 11.0.7 (GHSA-cf2h-pxjq-68xw,
   GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75), so `npm audit` failed again. The override now
   pins `minimatch: 11.0.10`. Still development tooling only.
+- 2026-12-07: Dependabot proposed TypeScript 7.0.2 together with typescript-eslint 8.74.0,
+  which still declares `typescript: ">=4.8.4 <6.1.0"`, so `npm ci` failed (`ERESOLVE`).
+  `.github/dependabot.yml` now skips major TypeScript updates; the trigger below still
+  applies. The other development updates were applied by hand, with the changes that
+  typescript-eslint 8.74.0 asks for: zod's deprecated `message` option is now `error`
+  (also in the schema generator), and the WebSocket upgrade uses the verified socket
+  instead of a cast.
 
 ## Consequences
 
@@ -61,7 +68,8 @@ type stripping, and the shipped code is exactly the type-checked code.
 
 ## Re-evaluation triggers
 
-- `typescript-eslint` adds TypeScript 7 support → move to TS 7 in its own change.
+- `typescript-eslint` adds TypeScript 7 support → move to TS 7 in its own change, and remove
+  the TypeScript `ignore` entry from `.github/dependabot.yml`.
 - eslint/typescript-eslint adopt `minimatch >= 11.0.1` → remove the override.
 - Node 26 security releases → bump `.node-version` and `engines` floor; Node 28 LTS (2028)
   → plan migration.

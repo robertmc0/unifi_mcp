@@ -10,7 +10,7 @@
  */
 import * as z from 'zod';
 
-const UNLISTED = { message: 'A documented variant must match its own schema.', abort: true };
+const UNLISTED = { error: 'A documented variant must match its own schema.', abort: true };
 function unlisted(values: readonly string[]): (value: string) => boolean {
   return (value) => !values.includes(value);
 }

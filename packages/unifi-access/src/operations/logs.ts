@@ -27,7 +27,7 @@ export const listSystemLogs = accessOperation('POST /api/v1/developer/system/log
           body.until > body.since &&
           body.until - body.since <= MAX_LOG_WINDOW_SECONDS,
         {
-          message: 'body.since and body.until are required and at most 31 days apart.',
+          error: 'body.since and body.until are required and at most 31 days apart.',
           path: ['body'],
         },
       )
@@ -35,7 +35,7 @@ export const listSystemLogs = accessOperation('POST /api/v1/developer/system/log
         ({ page_size: size }) =>
           size === undefined || (/^[1-9]\d{0,2}$/.test(size) && Number(size) <= MAX_LOG_PAGE_SIZE),
         {
-          message: `page_size is a number from 1 to ${String(MAX_LOG_PAGE_SIZE)}.`,
+          error: `page_size is a number from 1 to ${String(MAX_LOG_PAGE_SIZE)}.`,
           path: ['page_size'],
         },
       ),

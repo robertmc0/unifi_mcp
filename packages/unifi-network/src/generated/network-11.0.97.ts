@@ -15,7 +15,7 @@ function unique(items: readonly unknown[]): boolean {
   return new Set(items.map((item) => JSON.stringify(item))).size === items.length;
 }
 
-const UNLISTED = { message: 'A documented variant must match its own schema.', abort: true };
+const UNLISTED = { error: 'A documented variant must match its own schema.', abort: true };
 function unlisted(values: readonly string[]): (value: string) => boolean {
   return (value) => !values.includes(value);
 }
@@ -178,26 +178,22 @@ const IntegrationIpAclRuleSubnetEndpointFilterDtoIn = z.strictObject({
     .array(z.int().min(1).max(65535))
     .min(1)
     .max(2147483647)
-    .refine(unique, { message: UNIQUE })
+    .refine(unique, { error: UNIQUE })
     .optional(),
 });
 const IntegrationIpAclRuleNetworkEndpointFilterDtoIn = z.strictObject({
   type: z.literal('NETWORKS'),
-  networkIds: z.array(z.guid()).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  networkIds: z.array(z.guid()).min(1).max(1000).refine(unique, { error: UNIQUE }),
   portFilter: z
     .array(z.int().min(1).max(65535))
     .min(1)
     .max(2147483647)
-    .refine(unique, { message: UNIQUE })
+    .refine(unique, { error: UNIQUE })
     .optional(),
 });
 const IntegrationIpAclRulePortEndpointFilterDtoIn = z.strictObject({
   type: z.literal('PORTS'),
-  portFilter: z
-    .array(z.int().min(1).max(65535))
-    .min(1)
-    .max(1000)
-    .refine(unique, { message: UNIQUE }),
+  portFilter: z.array(z.int().min(1).max(65535)).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IPACLRuleEndpointIn = z.discriminatedUnion('type', [
   IntegrationIpAclRuleSubnetEndpointFilterDtoIn,
@@ -206,7 +202,7 @@ const IPACLRuleEndpointIn = z.discriminatedUnion('type', [
 ]);
 const IntegrationAclRuleDevicesFilterDtoIn = z.strictObject({
   type: z.literal('DEVICES'),
-  deviceIds: z.array(z.guid()).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  deviceIds: z.array(z.guid()).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const ACLRuleDeviceFilterIn = z.discriminatedUnion('type', [IntegrationAclRuleDevicesFilterDtoIn]);
 const IntegrationIpAclRuleCreateUpdateDtoIn = z.strictObject({
@@ -223,7 +219,7 @@ const IntegrationIpAclRuleCreateUpdateDtoIn = z.strictObject({
     .array(z.enum(['TCP', 'UDP']))
     .min(1)
     .max(2147483647)
-    .refine(unique, { message: UNIQUE })
+    .refine(unique, { error: UNIQUE })
     .optional(),
 });
 const IntegrationMacAclRuleMacAddressEndpointFilterDtoIn = z.strictObject({
@@ -1422,7 +1418,7 @@ const FirewallPolicyApplicationFilterIn = z.strictObject({
     .array(z.int().min(-2147483648).max(2147483647))
     .min(1)
     .max(100)
-    .refine(unique, { message: UNIQUE }),
+    .refine(unique, { error: UNIQUE }),
 });
 const NumberPortMatchingIn = z.strictObject({
   type: z.literal('PORT_NUMBER'),
@@ -1440,7 +1436,7 @@ const PortMatchingIn = z.discriminatedUnion('type', [
 const IntegrationFirewallPolicyPortValueFilterDtoIn = z.strictObject({
   matchOpposite: z.boolean(),
   type: z.literal('PORTS'),
-  items: z.array(PortMatchingIn).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  items: z.array(PortMatchingIn).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicyPortReferenceFilterDtoIn = z.strictObject({
   matchOpposite: z.boolean(),
@@ -1461,7 +1457,7 @@ const FirewallPolicyApplicationCategoryFilterIn = z.strictObject({
     .array(z.int().min(-2147483648).max(2147483647))
     .min(1)
     .max(1000)
-    .refine(unique, { message: UNIQUE }),
+    .refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicyDestinationApplicationCategoryFilterDtoIn = z.strictObject({
   type: z.literal('APPLICATION_CATEGORY'),
@@ -1470,7 +1466,7 @@ const IntegrationFirewallPolicyDestinationApplicationCategoryFilterDtoIn = z.str
 });
 const IntegrationFirewallPolicySpecificDomainFilterDtoIn = z.strictObject({
   type: z.literal('DOMAINS'),
-  domains: z.array(z.string().max(4096)).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  domains: z.array(z.string().max(4096)).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const FirewallPolicyDomainFilterIn = z.discriminatedUnion('type', [
   IntegrationFirewallPolicySpecificDomainFilterDtoIn,
@@ -1510,7 +1506,7 @@ const IPMatchingIn = z.discriminatedUnion('type', [
 const IntegrationFirewallPolicySpecificIpAddressFilterDtoIn = z.strictObject({
   matchOpposite: z.boolean(),
   type: z.literal('IP_ADDRESSES'),
-  items: z.array(IPMatchingIn).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  items: z.array(IPMatchingIn).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicyIpAddressTrafficMatchingListFilterDtoIn = z.strictObject({
   matchOpposite: z.boolean(),
@@ -1528,7 +1524,7 @@ const IntegrationFirewallPolicyDestinationIpAddressFilterDtoIn = z.strictObject(
 });
 const FirewallPolicyNetworkFilterIn = z.strictObject({
   matchOpposite: z.boolean(),
-  networkIds: z.array(z.guid()).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  networkIds: z.array(z.guid()).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicyDestinationNetworkFilterDtoIn = z.strictObject({
   type: z.literal('NETWORK'),
@@ -1795,7 +1791,7 @@ const FirewallPolicyRegionFilterIn = z.strictObject({
     )
     .min(1)
     .max(1000)
-    .refine(unique, { message: UNIQUE }),
+    .refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicyDestinationRegionFilterDtoIn = z.strictObject({
   type: z.literal('REGION'),
@@ -1812,7 +1808,7 @@ const IntegrationFirewallPolicyDestinationSiteToSiteVpnTunnelFilterDtoIn = z.str
 });
 const FirewallPolicyVPNServerFilterIn = z.strictObject({
   matchOpposite: z.boolean(),
-  vpnServerIds: z.array(z.guid()).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  vpnServerIds: z.array(z.guid()).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicyDestinationVpnServerFilterDtoIn = z.strictObject({
   type: z.literal('VPN_SERVER'),
@@ -2118,7 +2114,7 @@ const IntegrationFirewallScheduleCustomDtoIn = z.strictObject({
     .array(z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']))
     .min(1)
     .max(1000)
-    .refine(unique, { message: UNIQUE }),
+    .refine(unique, { error: UNIQUE }),
   startDate: z.iso.date(),
   stopDate: z.iso.date(),
   timeFilter: FirewallScheduleTimeIn.optional(),
@@ -2133,7 +2129,7 @@ const IntegrationFirewallScheduleEveryWeekDtoIn = z.strictObject({
     .array(z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']))
     .min(1)
     .max(1000)
-    .refine(unique, { message: UNIQUE }),
+    .refine(unique, { error: UNIQUE }),
   timeFilter: FirewallScheduleTimeIn.optional(),
 });
 const IntegrationFirewallScheduleOneTimeOnlyDtoIn = z.strictObject({
@@ -2160,7 +2156,7 @@ const IntegrationFirewallPolicySourceIpAddressFilterDtoIn = z.strictObject({
   portFilter: FirewallPolicyPortFilterIn.optional(),
 });
 const FirewallPolicyMACAddressFilterIn = z.strictObject({
-  macAddresses: z.array(z.string().max(4096)).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  macAddresses: z.array(z.string().max(4096)).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IntegrationFirewallPolicySourceMacAddressFilterDtoIn = z.strictObject({
   type: z.literal('MAC_ADDRESS'),
@@ -2212,7 +2208,7 @@ const CreateOrUpdateFirewallPolicyIn = z.strictObject({
     .array(z.enum(['NEW', 'INVALID', 'ESTABLISHED', 'RELATED']))
     .min(1)
     .max(2147483647)
-    .refine(unique, { message: UNIQUE })
+    .refine(unique, { error: UNIQUE })
     .optional(),
   description: z.string().max(4096).optional(),
   destination: FirewallPolicyDestinationIn,
@@ -3193,11 +3189,11 @@ const IntegrationBlackoutScheduleConfigurationIn = z.strictObject({
 });
 const IntegrationWifiDevicesFilterDtoIn = z.strictObject({
   type: z.literal('DEVICES'),
-  deviceIds: z.array(z.guid()).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  deviceIds: z.array(z.guid()).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const IntegrationWifiDeviceTagsFilterDtoIn = z.strictObject({
   type: z.literal('DEVICE_TAGS'),
-  deviceTagIds: z.array(z.guid()).min(1).max(1000).refine(unique, { message: UNIQUE }),
+  deviceTagIds: z.array(z.guid()).min(1).max(1000).refine(unique, { error: UNIQUE }),
 });
 const BroadcastingDeviceFilterIn = z.discriminatedUnion('type', [
   IntegrationWifiDevicesFilterDtoIn,
@@ -3205,7 +3201,7 @@ const BroadcastingDeviceFilterIn = z.discriminatedUnion('type', [
 ]);
 const IntegrationWifiClientFilteringPolicyDtoIn = z.strictObject({
   action: z.enum(['ALLOW', 'BLOCK']),
-  macAddressFilter: z.array(z.string().max(4096)).max(512).refine(unique, { message: UNIQUE }),
+  macAddressFilter: z.array(z.string().max(4096)).max(512).refine(unique, { error: UNIQUE }),
 });
 const IntegrationWifiMdnsProxyAutoConfigurationDtoIn = z.strictObject({ mode: z.literal('AUTO') });
 const IntegrationWifiMdnsProxyCustomServiceDtoIn = z.strictObject({
@@ -3254,7 +3250,7 @@ const IntegrationWifiMdnsProxyAllowPolicyDtoIn = z.strictObject({
     .array(z.guid())
     .min(1)
     .max(2147483647)
-    .refine(unique, { message: UNIQUE })
+    .refine(unique, { error: UNIQUE })
     .optional(),
   serviceFilter: z.array(MDNSServiceIn).min(1).max(2147483647).optional(),
 });
@@ -3276,10 +3272,7 @@ const MDNSFilteringConfigurationIn = z.discriminatedUnion('mode', [
 ]);
 const IntegrationWifiMulticastFilteringAllowPolicyDtoIn = z.strictObject({
   action: z.literal('ALLOW'),
-  sourceMacAddressFilter: z
-    .array(z.string().max(4096))
-    .max(256)
-    .refine(unique, { message: UNIQUE }),
+  sourceMacAddressFilter: z.array(z.string().max(4096)).max(256).refine(unique, { error: UNIQUE }),
 });
 const IntegrationWifiMulticastFilteringBlockPolicyDtoIn = z.strictObject({
   action: z.literal('BLOCK'),
@@ -3478,7 +3471,7 @@ const IntegrationStandardWifiBroadcastCreateUpdateDtoIn = z.strictObject({
     .array(z.union([z.literal(2.4), z.literal(5), z.literal(6)]))
     .min(1)
     .max(2147483647)
-    .refine(unique, { message: UNIQUE }),
+    .refine(unique, { error: UNIQUE }),
   bssTransitionEnabled: z.boolean(),
   dnsAssistanceConfiguration: DNSAssistanceConfigurationIn.optional(),
   dtimPeriodByFrequencyGHzOverride: IntegrationWifiDtimPeriodConfigurationDtoIn.optional(),

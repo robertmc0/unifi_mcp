@@ -10,6 +10,11 @@ updates:
     groups:
       development:
         dependency-type: development
+    ignore:
+      # TypeScript 7 waits until typescript-eslint supports it (ADR 0002). Without this,
+      # the development group proposes it, and npm ci fails on the peer range.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /
     schedule:
