@@ -48,6 +48,9 @@ type stripping, and the shipped code is exactly the type-checked code.
   (ESM-only; loads through `require(esm)` on Node 26). After the override, `npm audit`
   reports 0 vulnerabilities and ESLint runs normally. This affects development tooling only;
   none of it ships in the runtime image.
+- 2026-12-06: three new advisories cover minimatch up to 11.0.7 (GHSA-cf2h-pxjq-68xw,
+  GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75), so `npm audit` failed again. The override now
+  pins `minimatch: 11.0.10`. Still development tooling only.
 
 ## Consequences
 

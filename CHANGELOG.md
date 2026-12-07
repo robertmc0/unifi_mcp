@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `npm audit` is clean again after new advisories: `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m,
+  GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; Windows only; it reaches the stdio bridge
+  through the MCP client SDK) and the development-only `minimatch` override raised to
+  11.0.10 (ADR 0002).
+
 - A restore no longer replaces the database set aside by an earlier restore in the same
   second: the `…pre-restore-<timestamp>` name gets `-2`, `-3`, … when it is taken.
 - Response unions no longer turn a documented variant that misses one of its own fields

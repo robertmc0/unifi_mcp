@@ -31,7 +31,7 @@
     "release:verify": "node scripts/verify-release.ts"
   },
   "overrides": {
-    "minimatch": "11.0.5"
+    "minimatch": "11.0.10"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
