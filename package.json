@@ -36,7 +36,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@types/node": "26.6.11",
     "eslint": "10.16.0",
     "globals": "17.15.0",
